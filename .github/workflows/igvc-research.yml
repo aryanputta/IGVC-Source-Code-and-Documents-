@@ -46,4 +46,6 @@ jobs:
           lake exe cache get
       - name: Verify proofs
         working-directory: igvc-rl/formal
-        run: lake env lean -DwarningAsError=true Occupancy.lean
+        run: |
+          lake env lean -DwarningAsError=true Occupancy.lean
+          lake env lean -DwarningAsError=true Risk.lean
