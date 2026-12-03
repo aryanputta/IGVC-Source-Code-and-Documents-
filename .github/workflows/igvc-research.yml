@@ -24,12 +24,14 @@ jobs:
       - run: python -m pytest -q tests/planning
       - run: python benchmarks/benchmark_localization.py > localization.json
       - run: python benchmarks/benchmark_tail_risk.py > tail-risk.json
+      - run: python benchmarks/benchmark_closed_loop.py > closed-loop.json
       - uses: actions/upload-artifact@v4
         with:
           name: localization-results
           path: |
             igvc-rl/localization.json
             igvc-rl/tail-risk.json
+            igvc-rl/closed-loop.json
   lean:
     runs-on: ubuntu-latest
     timeout-minutes: 30
