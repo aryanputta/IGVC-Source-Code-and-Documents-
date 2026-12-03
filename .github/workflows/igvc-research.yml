@@ -23,8 +23,8 @@ jobs:
       - run: pip install -e '.[dev]'
       - run: python -m pytest -q tests/planning
       - run: python benchmarks/benchmark_localization.py > localization.json
-      - run: python benchmarks/benchmark_tail_risk.py > tail-risk.json
-      - run: python benchmarks/benchmark_closed_loop.py > closed-loop.json
+      - run: python benchmarks/benchmark_tail_risk.py | tee tail-risk.json
+      - run: python benchmarks/benchmark_closed_loop.py | tee closed-loop.json
       - uses: actions/upload-artifact@v4
         with:
           name: localization-results
