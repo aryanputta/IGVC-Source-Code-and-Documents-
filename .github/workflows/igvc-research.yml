@@ -1,0 +1,36 @@
+name: IGVC research verification
+on:
+  push:
+    branches: ['research/uncertainty-aware-navigation']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: igvc-rl
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -e '.[dev]'
+      - run: python -m pytest -q tests/planning/test_estimation.py tests/planning/test_uncertainty.py
+      - run: python benchmarks/benchmark_localization.py > localization.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: localization-results
+          path: igvc-rl/localization.json
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: igvc-rl/formal
+          build: true
+          build-args: --wfail
