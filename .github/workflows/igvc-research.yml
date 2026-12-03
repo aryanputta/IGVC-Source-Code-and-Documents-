@@ -18,7 +18,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -e '.[dev]'
-      - run: python -m pytest -q tests/planning/test_estimation.py tests/planning/test_uncertainty.py
+      - run: python -m pytest -q tests/planning
       - run: python benchmarks/benchmark_localization.py > localization.json
       - uses: actions/upload-artifact@v4
         with:
