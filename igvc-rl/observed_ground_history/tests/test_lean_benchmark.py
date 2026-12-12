@@ -228,6 +228,30 @@ def test_events_keep_crossings_and_angular_rest_separate():
     assert r["sensor_receipt_age_s"]["max"] == pytest.approx(0.23)
 
 
+@pytest.mark.parametrize("name", ["observed_astar", "astar_mppi"])
+def test_paint_before_first_usable_scan(name):
+    planner = MapPlanner(name)
+    frame = dict(
+        pose=(0.0, 0.0, 0.0),
+        mission=None,
+        goal_index=0,
+        last_lane_heading=0.0,
+        perception={},
+        scan_stamp=0.0,
+        ranges=np.full(360, np.nan),
+        paint=np.array([[2.0, 2.0, 0.0, 0.0]]),
+    )
+    v, w, info = planner.command(frame)
+    assert (v, w) == (0.0, 0.0)
+    assert info["route"] == []
+
+    # The new scan should allow a route without forgetting the earlier paint.
+    frame.update(scan_stamp=1.0, ranges=np.full(360, np.inf), paint=np.empty((0, 4)))
+    v, _, info = planner.command(frame)
+    assert v > 0 and len(info["route"]) > 1
+    assert not planner.map.grid(frame["pose"]).is_free((2.0, 2.0))
+
+
 def test_shared_astar_route_and_real_mppi_on_observed_free_space():
     o = dict(
         t=0.0,

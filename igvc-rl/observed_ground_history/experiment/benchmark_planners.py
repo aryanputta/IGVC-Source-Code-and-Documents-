@@ -121,9 +121,9 @@ class ObservedMap:
             )
 
     def grid(self, pose):
-        keys = np.array(list(self.free | self.blocked), int)
-        if not len(keys):
+        if not self.free:
             return None
+        keys = np.array(list(self.free | self.blocked), int)
         lo = keys.min(axis=0) - 1
         hi = keys.max(axis=0) + 1
         size = hi - lo + 1
