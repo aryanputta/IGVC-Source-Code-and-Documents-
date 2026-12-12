@@ -179,11 +179,19 @@ class MapPlanner:
         grid = self.map.grid(o["pose"])
         goal = observed_goal(o)
         route = []
-        try:
-            if grid is not None:
-                route = astar(grid, o["pose"][:2], goal, smooth=False)
-        except NoPathError:
-            pass
+        status, error = "ok", None
+        start = o["pose"][:2]
+        if grid is None:
+            status = "no_free_observations" if self.map.blocked else "no_observations"
+        elif np.array_equal(goal, start):
+            # A missing lane reference can select the current position.
+            # Never let a duplicate-point route seed stochastic rollouts.
+            status = "zero_displacement"
+        else:
+            try:
+                route = astar(grid, start, goal, smooth=False)
+            except NoPathError as exc:
+                status, error = "no_path", str(exc)
         planned = time.perf_counter()
         v, w = pursuit(route, o["pose"])
         if self.name == "astar_mppi" and len(route) > 1:
@@ -194,6 +202,10 @@ class MapPlanner:
             w,
             dict(
                 planner=self.name,
+                route_status=status,
+                route_error=error,
+                start_free=None if grid is None else bool(grid.is_free(start)),
+                goal_free=None if grid is None else bool(grid.is_free(goal)),
                 route=np.asarray(route).tolist(),
                 goal=goal.tolist(),
                 representation_and_planning_ms=1000 * (planned - started),

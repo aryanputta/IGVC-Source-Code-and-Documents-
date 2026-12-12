@@ -250,6 +250,48 @@ def test_shared_astar_route_and_real_mppi_on_observed_free_space():
     assert da["planner_total_ms"] >= da["follower_ms"] >= 0
 
 
+@pytest.mark.parametrize("name", ["observed_astar", "astar_mppi"])
+def test_missing_lane_reference_holds_until_heading_returns(name):
+    planner = MapPlanner(name)
+    frame = dict(
+        pose=(1.0, -2.0, 0.0),
+        mission=None,
+        goal_index=0,
+        perception={},
+        scan_stamp=0.0,
+        ranges=np.full(360, np.inf),
+        paint=np.empty((0, 4)),
+    )
+    v, w, info = planner.command(frame)
+    assert (v, w) == (0.0, 0.0)
+    assert info["route"] == []
+    assert info["route_status"] == "zero_displacement"
+
+    frame.update(scan_stamp=1.0, last_lane_heading=0.0)
+    v, _, info = planner.command(frame)
+    assert v > 0 and info["route_status"] == "ok"
+
+
+def test_rejected_goal_retains_astar_error():
+    v, w, info = MapPlanner("observed_astar").command(
+        dict(
+            pose=(0.0, 0.0, 0.0),
+            mission=None,
+            goal_index=0,
+            last_lane_heading=0.0,
+            perception={},
+            scan_stamp=0.0,
+            ranges=np.full(360, np.inf),
+            paint=np.array([[4.0, 0.0, 0.0, 0.0]]),
+        )
+    )
+    assert (v, w) == (0.0, 0.0)
+    assert info["route_status"] == "no_path"
+    assert "occupancy" in info["route_error"]
+    assert info["start_free"] and not info["goal_free"]
+    json.dumps(info, allow_nan=False)
+
+
 def test_registered_cloud_uses_lidar_height_and_attitude():
     p = registered_cloud([[1.0, 0.0, 0.0]], (10.0, 20.0, math.pi / 2), 0.0, 0.1, 0.2)
     assert p[0, 0] == pytest.approx(10.0)
